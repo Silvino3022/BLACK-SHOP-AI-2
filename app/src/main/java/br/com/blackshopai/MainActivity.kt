@@ -78,7 +78,8 @@ class MainActivity : Activity() {
             }
             @JavascriptInterface
             fun saveVideo(base64: String, requestedName: String, requestedMime: String) {
-                runOnUiThread {
+                Thread {
+                    var savedUri: Uri? = null
                     try {
                         if (base64.length > 42_000_000) throw IllegalArgumentException("Vídeo muito grande para salvar")
                         val mime = if (requestedMime == "video/mp4") "video/mp4" else "video/webm"
@@ -92,18 +93,19 @@ class MainActivity : Activity() {
                             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BLACK SHOP AI")
                             put(MediaStore.MediaColumns.IS_PENDING, 1)
                         }
-                        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        savedUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                             ?: throw IllegalStateException("Não foi possível criar o arquivo")
-                        contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        contentResolver.openOutputStream(savedUri!!)?.use { it.write(bytes) }
                             ?: throw IllegalStateException("Não foi possível gravar o vídeo")
                         values.clear()
                         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                        contentResolver.update(uri, values, null, null)
-                        Toast.makeText(this@MainActivity, "Vídeo salvo em Downloads/BLACK SHOP AI", Toast.LENGTH_LONG).show()
+                        contentResolver.update(savedUri!!, values, null, null)
+                        runOnUiThread { Toast.makeText(this, "Vídeo salvo em Downloads/BLACK SHOP AI", Toast.LENGTH_LONG).show() }
                     } catch (e: Exception) {
-                        Toast.makeText(this@MainActivity, "Erro ao salvar vídeo: " + (e.message ?: "desconhecido"), Toast.LENGTH_LONG).show()
+                        savedUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+                        runOnUiThread { Toast.makeText(this, "Erro ao salvar vídeo: " + (e.message ?: "desconhecido"), Toast.LENGTH_LONG).show() }
                     }
-                }
+                }.start()
             }
             @JavascriptInterface
             fun stop() {
