@@ -10,12 +10,16 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Base64
+import java.io.File
 import java.util.Locale
 
 class MainActivity : Activity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 1001
     private var textToSpeech: TextToSpeech? = null
+    private var webViewRef: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,9 +28,31 @@ class MainActivity : Activity() {
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = true
         textToSpeech = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) textToSpeech?.language = Locale("pt", "BR")
+            if (status == TextToSpeech.SUCCESS) {
+                textToSpeech?.language = Locale("pt", "BR")
+                textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) {
+                        if (utteranceId == "black-shop-audio") {
+                            val audioFile = File(cacheDir, "black-shop-voice.wav")
+                            if (audioFile.exists()) {
+                                val encoded = Base64.encodeToString(audioFile.readBytes(), Base64.NO_WRAP)
+                                runOnUiThread { webViewRef?.evaluateJavascript("window.onBlackAudioReady && window.onBlackAudioReady('" + encoded + "')", null) }
+                            } else {
+                                runOnUiThread { webViewRef?.evaluateJavascript("window.onBlackAudioError && window.onBlackAudioError('Arquivo de áudio não foi criado')", null) }
+                            }
+                        }
+                    }
+                    override fun onError(utteranceId: String?) {
+                        if (utteranceId == "black-shop-audio") runOnUiThread {
+                            webViewRef?.evaluateJavascript("window.onBlackAudioError && window.onBlackAudioError('Falha na síntese de voz')", null)
+                        }
+                    }
+                })
+            }
         }
-        web.addJavascriptInterface(object {
+        webViewRef = web
+                web.addJavascriptInterface(object {
             @JavascriptInterface
             fun speak(text: String) {
                 runOnUiThread {
@@ -35,10 +61,22 @@ class MainActivity : Activity() {
                 }
             }
             @JavascriptInterface
+            fun synthesize(text: String) {
+                runOnUiThread {
+                    val safeText = text.take(1800)
+                    val target = File(cacheDir, "black-shop-voice.wav")
+                    if (target.exists()) target.delete()
+                    val result = textToSpeech?.synthesizeToFile(safeText, android.os.Bundle(), target, "black-shop-audio")
+                    if (result != TextToSpeech.SUCCESS) {
+                        webViewRef?.evaluateJavascript("window.onBlackAudioError && window.onBlackAudioError('Não foi possível gerar a narração neste aparelho')", null)
+                    }
+                }
+            }
+            @JavascriptInterface
             fun stop() {
                 runOnUiThread { textToSpeech?.stop() }
             }
-        }, "BLACKNative")
+         }, "BLACKNative")
         web.webViewClient = WebViewClient()
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -85,6 +123,8 @@ class MainActivity : Activity() {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         textToSpeech = null
+        webViewRef?.destroy()
+        webViewRef = null
         super.onDestroy()
     }
 }
