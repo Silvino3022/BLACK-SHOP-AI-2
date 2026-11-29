@@ -12,6 +12,10 @@ import android.webkit.JavascriptInterface
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Base64
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
 import java.io.File
 import java.util.Locale
 
@@ -69,6 +73,35 @@ class MainActivity : Activity() {
                     val result = textToSpeech?.synthesizeToFile(safeText, android.os.Bundle(), target, "black-shop-audio")
                     if (result != TextToSpeech.SUCCESS) {
                         webViewRef?.evaluateJavascript("window.onBlackAudioError && window.onBlackAudioError('Não foi possível gerar a narração neste aparelho')", null)
+                    }
+                }
+            }
+            @JavascriptInterface
+            fun saveVideo(base64: String, requestedName: String, requestedMime: String) {
+                runOnUiThread {
+                    try {
+                        if (base64.length > 42_000_000) throw IllegalArgumentException("Vídeo muito grande para salvar")
+                        val mime = if (requestedMime == "video/mp4") "video/mp4" else "video/webm"
+                        val extension = if (mime == "video/mp4") ".mp4" else ".webm"
+                        val cleanName = requestedName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                            .removeSuffix(".mp4").removeSuffix(".webm").take(80) + extension
+                        val bytes = Base64.decode(base64, Base64.DEFAULT)
+                        val values = ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, cleanName)
+                            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/BLACK SHOP AI")
+                            put(MediaStore.MediaColumns.IS_PENDING, 1)
+                        }
+                        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                            ?: throw IllegalStateException("Não foi possível criar o arquivo")
+                        contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                            ?: throw IllegalStateException("Não foi possível gravar o vídeo")
+                        values.clear()
+                        values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                        contentResolver.update(uri, values, null, null)
+                        Toast.makeText(this@MainActivity, "Vídeo salvo em Downloads/BLACK SHOP AI", Toast.LENGTH_LONG).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(this@MainActivity, "Erro ao salvar vídeo: " + (e.message ?: "desconhecido"), Toast.LENGTH_LONG).show()
                     }
                 }
             }
