@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090d"><title>BLACK SHOP AI-2</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#09090d;color:#f5f5f7}*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#17121f,#09090d 55%);min-height:100vh}header{padding:24px 18px 12px}h1{margin:0;font-size:25px;letter-spacing:1px}header p{color:#aaa;font-size:13px}.wrap{padding:12px 16px 40px;max-width:720px;margin:auto}.panel{background:#17171f;border:1px solid #30303a;border-radius:16px;padding:16px;margin:12px 0}h2{font-size:17px;margin:0 0 12px}.muted{color:#aaa;font-size:12px;line-height:1.5}label{display:block;font-size:12px;color:#bbb;margin:10px 0 5px}input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #42424d;background:#0e0e14;color:white;font-size:14px}textarea{min-height:75px;resize:vertical}button{border:0;border-radius:10px;padding:13px 15px;background:#a855f7;color:white;font-weight:bold;width:100%;margin-top:12px;font-size:14px}button.secondary{background:#30303b}.product{border-top:1px solid #333;padding:12px 0}.product strong{display:block}.tag{font-size:11px;color:#c084fc}.output{white-space:pre-wrap;line-height:1.5;font-size:14px;background:#0e0e14;border-radius:10px;padding:12px;min-height:80px}
+</style></head>
+<body><header><h1>BLACK SHOP AI-2</h1><p>Fábrica de conteúdo para Shopee • modo sem API Shopee</p></header>
+<main class="wrap">
+<section class="panel"><h2>Adicionar produto</h2><p class="muted">Cadastre apenas dados confirmados. O app não consulta preço, estoque ou comissão em tempo real.</p>
+<label>Nome do produto</label><input id="name" placeholder="Ex.: Garrafa térmica 1 litro">
+<label>Link de afiliado Shopee</label><input id="link" placeholder="https://shopee.com.br/...">
+<label>Preço confirmado (opcional)</label><input id="price" placeholder="Ex.: R$ 39,90">
+<label>Características confirmadas</label><textarea id="details" placeholder="Material, tamanho, funções e benefícios comprovados"></textarea>
+<button onclick="addProduct()">SALVAR PRODUTO</button></section>
+<section class="panel"><h2>Produtos cadastrados</h2><div id="products" class="muted">Nenhum produto cadastrado.</div></section>
+<section class="panel"><h2>Gerar conteúdo de venda</h2><p class="muted">Escolhe automaticamente um produto cadastrado e cria um roteiro-base. A geração por IA e a renderização de vídeo serão conectadas nas próximas etapas.</p>
+<button onclick="generate()">ESCOLHER PRODUTO E GERAR ROTEIRO</button><div id="result" class="output" style="margin-top:12px">Seu roteiro aparecerá aqui.</div><button class="secondary" onclick="copyResult()">COPIAR ROTEIRO</button></section>
+<section class="panel"><h2>Meta de produção</h2><p><b>3.000 vídeos/mês</b> • referência de 100 vídeos/dia.</p><p class="muted">Meta planejada, não promessa de capacidade. Não há publicação automática na Shopee.</p></section>
+</main>
+<script>
+const KEY='black_shop_ai2_products_v1';let products=[];let current='';
+try{products=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){products=[]}
+function save(){localStorage.setItem(KEY,JSON.stringify(products));render()}
+function addProduct(){const name=document.getElementById('name').value.trim(),link=document.getElementById('link').value.trim(),details=document.getElementById('details').value.trim(),price=document.getElementById('price').value.trim();if(!name||!/^https:\/\/(www\.)?shopee\.com\.br\//i.test(link)){alert('Informe o nome e um link https válido da Shopee Brasil.');return}products.push({id:Date.now(),name,link,price,details});save();['name','link','price','details'].forEach(x=>document.getElementById(x).value='')}
+function render(){const el=document.getElementById('products');el.innerHTML=products.length?products.map(p=>'<div class="product"><strong>'+esc(p.name)+'</strong><span class="tag">'+esc(p.price||'Preço não informado')+'</span><p class="muted">'+esc(p.details||'Sem características cadastradas')+'</p><button class="secondary" onclick="removeProduct('+p.id+')">REMOVER</button></div>').join(''):'Nenhum produto cadastrado.'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function removeProduct(id){products=products.filter(p=>p.id!==id);save()}
+function generate(){if(!products.length){alert('Cadastre pelo menos um produto primeiro.');return}const p=products[Math.floor(Math.random()*products.length)];current='PRODUTO: '+p.name+'\n\nGANCHO (0–3s): Você precisa conhecer este produto!\n\nROTEIRO: Apresente '+p.name+'. '+(p.details||'Mostre o produto e explique somente características confirmadas.')+'\n\nCENAS: 1) Close no produto. 2) Mostre detalhes reais. 3) Demonstre o uso, se possível. 4) Finalize com convite para conferir o link.\n\nLEGENDA: Conheça '+p.name+'. Confira os detalhes e as condições no anúncio.\n\nHASHTAGS: #Shopee #AchadinhosShopee #Ofertas #Comprinhas\n\nCTA: Toque no link e confira o anúncio.\n\nLINK DE AFILIADO: '+p.link+'\n\nOBS.: Roteiro-base. Confira as informações e as regras da Shopee antes de publicar.';document.getElementById('result').textContent=current}
+function copyResult(){if(!current){alert('Gere um roteiro primeiro.');return}if(navigator.clipboard?.writeText)navigator.clipboard.writeText(current).then(()=>alert('Roteiro copiado.')).catch(()=>alert('Não foi possível copiar.'));else alert('Selecione e copie o texto do roteiro.')}
+render();
+</script></body></html>
