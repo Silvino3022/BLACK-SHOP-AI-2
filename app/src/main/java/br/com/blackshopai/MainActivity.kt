@@ -100,10 +100,10 @@ class MainActivity : Activity() {
                         values.clear()
                         values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                         contentResolver.update(savedUri!!, values, null, null)
-                        runOnUiThread { webViewRef?.evaluateJavascript("window.onBlackVideoSaved && window.onBlackVideoSaved(true, 'Vídeo salvo em Downloads/BLACK SHOP AI')", null); Toast.makeText(this, "Vídeo salvo em Downloads/BLACK SHOP AI", Toast.LENGTH_LONG).show() }
+                        runOnUiThread { webViewRef?.evaluateJavascript("window.onBlackVideoSaved && window.onBlackVideoSaved(true, 'Vídeo salvo em Downloads/BLACK SHOP AI')", null); Toast.makeText(this@MainActivity, "Vídeo salvo em Downloads/BLACK SHOP AI", Toast.LENGTH_LONG).show() }
                     } catch (e: Exception) {
                         savedUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
-                        runOnUiThread { val message = e.message ?: "desconhecido"; val safeMessage = org.json.JSONObject.quote(message); webViewRef?.evaluateJavascript("window.onBlackVideoSaved && window.onBlackVideoSaved(false, " + safeMessage + ")", null); Toast.makeText(this, "Erro ao salvar vídeo: " + message, Toast.LENGTH_LONG).show() }
+                        runOnUiThread { val message = e.message ?: "desconhecido"; val safeMessage = org.json.JSONObject.quote(message); webViewRef?.evaluateJavascript("window.onBlackVideoSaved && window.onBlackVideoSaved(false, " + safeMessage + ")", null); Toast.makeText(this@MainActivity, "Erro ao salvar vídeo: " + message, Toast.LENGTH_LONG).show() }
                     }
                 }.start()
             }
