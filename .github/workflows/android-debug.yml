@@ -21,6 +21,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check inline JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const { spawnSync } = require('child_process');
+          const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline script found in index.html');
+          scripts.forEach((match, index) => {
+            const file = `/tmp/black-shop-inline-${index}.js`;
+            fs.writeFileSync(file, match[1]);
+            const result = spawnSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+            if (result.status !== 0) process.exit(result.status || 1);
+          });
+          console.log(`JavaScript syntax OK (${scripts.length} script block(s)).`);
+          NODE
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
